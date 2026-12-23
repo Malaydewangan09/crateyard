@@ -5,3 +5,4 @@ cmd/crateyardd/crateyardd
 app/.build/
 app/dist/
 .DS_Store
+/crateyardd
