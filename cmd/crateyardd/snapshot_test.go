@@ -25,3 +25,28 @@ func TestMacMountedPicksOnlyBindMountsFromTheShare(t *testing.T) {
 		t.Fatalf("picked %v, want [app root]", got)
 	}
 }
+
+func TestPickSnapshot(t *testing.T) {
+	list := []snapshotInfo{
+		{ID: "20261224-120000", Name: "dup"},
+		{ID: "20261224-110000", Name: "before migration"},
+		{ID: "20261224-100000", Name: "dup"},
+	}
+	for _, tc := range []struct{ which, want string }{
+		{"latest", "20261224-120000"},
+		{"20261224-100000", "20261224-100000"},
+		{"before migration", "20261224-110000"},
+	} {
+		if s, err := pickSnapshot(list, tc.which); err != nil || s.ID != tc.want {
+			t.Errorf("pickSnapshot(%q) = %q, %v, want %q", tc.which, s.ID, err, tc.want)
+		}
+	}
+	for _, which := range []string{"dup", "nope", ""} {
+		if _, err := pickSnapshot(list, which); err == nil {
+			t.Errorf("pickSnapshot(%q) picked one, want an error", which)
+		}
+	}
+	if _, err := pickSnapshot(nil, "latest"); err == nil {
+		t.Error("pickSnapshot on no snapshots picked one, want an error")
+	}
+}

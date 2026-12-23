@@ -43,8 +43,20 @@ func machineMemory() uint64 {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: crateyardd image | run")
+		fmt.Fprintln(os.Stderr, "usage: crateyardd image | run | snapshot")
 		os.Exit(2)
+	}
+	// snapshot talks to the running crateyardd over its control socket, so it must not take the state lock.
+	if os.Args[1] == "snapshot" {
+		dir, err := stateDir()
+		if err == nil {
+			err = snapshotCommand(dir, os.Args[2:], os.Stdout)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "crateyardd:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	// Started by Crateyard.app, crateyardd gets launchd's PATH, which misses where Homebrew and Docker Desktop put the docker CLI.
 	os.Setenv("PATH", os.Getenv("PATH")+":/opt/homebrew/bin:/usr/local/bin")
@@ -61,7 +73,7 @@ func main() {
 		case "run":
 			err = run(dir)
 		default:
-			err = fmt.Errorf("unknown command %q, use image or run", os.Args[1])
+			err = fmt.Errorf("unknown command %q, use image, run or snapshot", os.Args[1])
 		}
 	}
 	if err != nil {

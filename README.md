@@ -57,6 +57,19 @@ If Alpine's CDN is slow from your network, pick another mirror. The app's setup 
 CRATEYARD_ALPINE_MIRROR=https://mirror.leaseweb.com/alpine ./bin/crateyardd image
 ```
 
+## Snapshots
+
+A snapshot saves all of Docker at one moment: images, containers, volumes and the VM's memory. Restoring one takes about 2 seconds and running containers carry on from where they were, so a dropped table or a bad migration is one command away from undone.
+
+```sh
+./bin/crateyardd snapshot save "before migration"   # about 3 s, the VM pauses meanwhile
+./bin/crateyardd snapshot list
+./bin/crateyardd snapshot restore "before migration"   # or an id, or latest
+./bin/crateyardd snapshot rm latest
+```
+
+Disks are APFS clones, so a snapshot costs only what changed since, plus the memory file (about 200 MB for a small setup). Containers that mount a folder from your Mac are restarted after a restore so they see the files as they are now. Mac folders are not part of a snapshot.
+
 ## Limits
 
 - While containers run, memory Linux has used stays with the VM, even after Linux frees it. Apple's virtio balloon does not report free pages, so only sleep (or Stop) gives it back.
