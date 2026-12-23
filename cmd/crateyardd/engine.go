@@ -30,6 +30,8 @@ const (
 
 // engine owns the VM across sleeps. The Docker socket stays open while the VM sleeps, and the first client wakes it.
 type engine struct {
+	// dir holds the disks and snapshots, ~/.crateyard.
+	dir    string
 	spec   machineSpec
 	status *engineStatus
 	idle   *idleTracker
@@ -48,8 +50,8 @@ type engine struct {
 	wakeErrAt time.Time
 }
 
-func newEngine(spec machineSpec, status *engineStatus) *engine {
-	return &engine{spec: spec, status: status, idle: newIdleTracker(idleAfter), crashed: make(chan error, 1)}
+func newEngine(dir string, spec machineSpec, status *engineStatus) *engine {
+	return &engine{dir: dir, spec: spec, status: status, idle: newIdleTracker(idleAfter), crashed: make(chan error, 1)}
 }
 
 func (e *engine) current() *vz.VirtualMachine {
@@ -138,6 +140,11 @@ func (e *engine) dialDocker() (net.Conn, error) {
 func (e *engine) wake() error {
 	e.lifecycle.Lock()
 	defer e.lifecycle.Unlock()
+	return e.wakeLocked()
+}
+
+// wakeLocked is wake for a caller that already holds e.lifecycle.
+func (e *engine) wakeLocked() error {
 	if e.current() != nil {
 		return nil
 	}
@@ -154,10 +161,15 @@ func (e *engine) wake() error {
 		return err
 	}
 	e.wakeErr = nil
+	fmt.Printf("docker ready in %.2fs\n", time.Since(started).Seconds())
+	e.attach(vm, stopped, ping, started)
+	return nil
+}
+
+// attach makes vm the engine's VM and starts its per-boot work: memory balancing, port forwarding and the crash watch.
+func (e *engine) attach(vm *vz.VirtualMachine, stopped chan error, ping http.Header, started time.Time) {
 	dial := func() (net.Conn, error) { return dialVsock(vm, dockerVsockPort) }
 	boot := time.Since(started).Seconds()
-	fmt.Printf("docker ready in %.2fs\n", boot)
-
 	ctx, cancel := context.WithCancel(context.Background())
 	e.mu.Lock()
 	e.vm, e.stopped, e.cancel, e.ping = vm, stopped, cancel, ping
@@ -183,7 +195,6 @@ func (e *engine) wake() error {
 		case <-ctx.Done():
 		}
 	}()
-	return nil
 }
 
 // boot starts a VM and waits for dockerd inside it.

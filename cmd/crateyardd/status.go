@@ -84,7 +84,8 @@ func sampleHost(ctx context.Context, st *engineStatus, dataDisk string) {
 
 // serveControl answers Crateyard.app on a socket only the current user can open.
 // POST /stop shuts crateyardd down. POST /wake and POST /sleep boot or stop the VM in the background.
-func serveControl(dir string, st *engineStatus, stop chan<- struct{}, wake, sleep func()) (func(), error) {
+// The snapshot calls wait until the work is done, a few seconds, so the app can show the result.
+func serveControl(dir string, st *engineStatus, e *engine, stop chan<- struct{}, wake, sleep func()) (func(), error) {
 	path := filepath.Join(dir, "crateyardd.sock")
 	l, err := listenUnix(path)
 	if err != nil {
@@ -109,6 +110,35 @@ func serveControl(dir string, st *engineStatus, stop chan<- struct{}, wake, slee
 		go sleep()
 		w.WriteHeader(http.StatusAccepted)
 	})
+	mux.HandleFunc("GET /snapshots", func(w http.ResponseWriter, _ *http.Request) {
+		list, err := e.snapshots()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"snapshots": list})
+	})
+	mux.HandleFunc("POST /snapshots", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Name string `json:"name"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&req); err != nil {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("the request is not valid JSON: %w", err))
+			return
+		}
+		s, err := e.snapshot(req.Name)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, s)
+	})
+	mux.HandleFunc("POST /snapshots/{id}/restore", func(w http.ResponseWriter, r *http.Request) {
+		snapshotResult(w, e.restore(r.PathValue("id")))
+	})
+	mux.HandleFunc("DELETE /snapshots/{id}", func(w http.ResponseWriter, r *http.Request) {
+		snapshotResult(w, e.deleteSnapshot(r.PathValue("id")))
+	})
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		if err := srv.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -119,4 +149,25 @@ func serveControl(dir string, st *engineStatus, stop chan<- struct{}, wake, slee
 		_ = srv.Close()
 		_ = os.Remove(path)
 	}, nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("content-type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, err error) {
+	writeJSON(w, status, map[string]string{"message": err.Error()})
+}
+
+func snapshotResult(w http.ResponseWriter, err error) {
+	switch {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, errSnapshotNotFound):
+		writeError(w, http.StatusNotFound, err)
+	default:
+		writeError(w, http.StatusInternalServerError, err)
+	}
 }

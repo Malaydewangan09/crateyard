@@ -108,25 +108,31 @@ func run(dir string) error {
 	}
 	defer console.Close()
 
+	machineID, mac, err := machineIdentity(dir)
+	if err != nil {
+		return err
+	}
 	socketPath := filepath.Join(dir, "docker.sock")
 	memory := machineMemory()
 	st := &engineStatus{d: statusData{State: stateStarting, StartedAt: time.Now(), MemoryLimitBytes: memory, DockerSocket: socketPath}}
-	e := newEngine(machineSpec{
+	e := newEngine(dir, machineSpec{
 		kernel: filepath.Join(dir, "Image"),
 		initrd: filepath.Join(dir, "initramfs"),
 		// init_on_alloc=0: Alpine zeroes every allocated page by default, so inflating the balloon would write to,
 		// and make macOS back, all the memory it is meant to give back.
-		cmdline: "console=hvc0 root=/dev/vda rootfstype=ext4 modules=virtio_blk,ext4 init_on_alloc=0",
-		cpus:    4,
-		memory:  memory,
-		disks:   []string{filepath.Join(dir, "root.img"), filepath.Join(dir, "data.img")},
-		console: console,
+		cmdline:   "console=hvc0 root=/dev/vda rootfstype=ext4 modules=virtio_blk,ext4 init_on_alloc=0",
+		cpus:      4,
+		memory:    memory,
+		disks:     []string{filepath.Join(dir, "root.img"), filepath.Join(dir, "data.img")},
+		console:   console,
 		share:     "/Users",
 		isRosetta: rosettaAvailable(),
+		machineID: machineID,
+		mac:       mac,
 	}, st)
 
 	stop := make(chan struct{})
-	closeControl, err := serveControl(dir, st, stop, func() {
+	closeControl, err := serveControl(dir, st, e, stop, func() {
 		if err := e.wake(); err != nil {
 			fmt.Fprintln(os.Stderr, "crateyardd: wake:", err)
 		}

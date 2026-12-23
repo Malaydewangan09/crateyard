@@ -5,6 +5,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case containers = "Containers"
     case images = "Images"
     case volumes = "Volumes"
+    case snapshots = "Snapshots"
     var id: String { rawValue }
 
     var symbol: String {
@@ -12,6 +13,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .containers: return "shippingbox"
         case .images: return "square.stack.3d.down.right"
         case .volumes: return "externaldrive"
+        case .snapshots: return "clock.arrow.circlepath"
         }
     }
 
@@ -20,6 +22,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .containers: return "1"
         case .images: return "2"
         case .volumes: return "3"
+        case .snapshots: return "4"
         }
     }
 }
@@ -46,6 +49,7 @@ struct Dashboard: View {
                     case .containers: ContainersPage(inspecting: $inspecting)
                     case .images: ImagesPage()
                     case .volumes: VolumesPage()
+                    case .snapshots: SnapshotsPage()
                     }
                 }
             }
@@ -110,6 +114,7 @@ private struct Sidebar: View {
         case .containers: return "\(engine.runningCount)/\(engine.containers.count)"
         case .images: return "\(engine.images.count)"
         case .volumes: return "\(engine.volumes.count)"
+        case .snapshots: return "\(engine.snapshots.count)"
         }
     }
 }
