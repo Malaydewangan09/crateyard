@@ -1,0 +1,26 @@
+---
+import Site from '../layouts/Site.astro';
+import { REPO } from '../lib/url';
+---
+<Site title="Privacy · Crateyard" path="/privacy/" description="Crateyard collects nothing. The connections the app, the installer and this website make, listed.">
+  <div class="page-head">
+    <p class="kicker">PRIVACY</p>
+    <h1>Crateyard <em>collects nothing.</em></h1>
+    <p>No accounts, no analytics, no crash reports, no update checks. Everything below can be checked in the source.</p>
+  </div>
+
+  <section class="prose">
+    <h2>The app</h2>
+    <ul>
+      <li>The only connection Crateyard makes on its own is the one-time download of Alpine Linux while it builds the VM, from <code class="inline">dl-cdn.alpinelinux.org</code> or a mirror you choose.</li>
+      <li>Containers connect wherever you point them. <code class="inline">docker pull</code> goes to the registry you pull from.</li>
+      <li>The VM, its disks and snapshots stay in <code class="inline">~/.crateyard</code> on your Mac.</li>
+    </ul>
+    <h2>The installer</h2>
+    <p>The install script downloads the release and its checksum from GitHub. With the GitHub CLI logged in, it also asks GitHub to verify the build attestation.</p>
+    <h2>This website</h2>
+    <p>Hosted on GitHub Pages, which keeps server logs under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>. The site uses no cookies, no analytics and no third-party scripts, and serves its fonts itself.</p>
+    <h2>Questions</h2>
+    <p>Open an issue on <a href={`${REPO}/issues`}>GitHub</a>.</p>
+  </section>
+</Site>

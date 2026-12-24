@@ -65,6 +65,12 @@ If Alpine's CDN is slow from your network, pick another mirror. The app's setup 
 CRATEYARD_ALPINE_MIRROR=https://mirror.leaseweb.com/alpine ./bin/crateyardd image
 ```
 
+The website and docs live in `site/`, built with Astro and Starlight:
+
+```sh
+cd site && npm install && npm run dev
+```
+
 ## Snapshots
 
 <p align="center"><img src="docs/branches.gif" width="820" alt="A terminal: a table is dropped on the feature branch, git checkout main restores main's Docker in 4.7 seconds, and the orders table still has 5000 rows"></p>

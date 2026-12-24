@@ -1,0 +1,54 @@
+---
+import Site from '../layouts/Site.astro';
+import Scenes from '../components/Scenes.astro';
+import { url } from '../lib/url';
+---
+<Site title="Features · Crateyard" path="/features/" description="What Crateyard does: memory that follows use, sleep when idle, snapshots in about 2 seconds, one snapshot per git branch, and the real dockerd.">
+  <div class="page-head">
+    <p class="kicker">FEATURES</p>
+    <h1>What Crateyard <em>does today.</em></h1>
+    <p>Every number on this page was measured on an M4 Air with 24 GB of memory.</p>
+  </div>
+
+  <section id="memory">
+    <p class="kicker reveal">MEMORY AND DISK</p>
+    <h2 class="reveal">Light when idle. <em>Loaded only when you are.</em></h2>
+    <p class="lede reveal">A Mac is a laptop first. Crateyard treats memory and disk as things it borrows, and hands them back.</p>
+    <Scenes />
+  </section>
+
+  <section id="snapshots">
+    <p class="kicker reveal">SNAPSHOTS</p>
+    <h2 class="reveal">Save Docker, <em>restore it in about 2 seconds.</em></h2>
+    <p class="lede reveal">A snapshot keeps images, containers, volumes and the VM's memory. After a restore, containers carry on from where they were, so a dropped table or a bad migration is one command from undone. Disks are APFS clones, so a snapshot costs only what changed since, plus the memory file.</p>
+    <div class="demo reveal">
+      <video src={url('/media/branches.mp4')} poster={url('/media/branches.jpg')} autoplay muted loop playsinline aria-label="A table is dropped on the feature branch, git checkout main restores main's Docker in 4.7 seconds, and the orders table still has 5000 rows"></video>
+    </div>
+  </section>
+
+  <section class="same" id="branches">
+    <div>
+      <p class="kicker reveal">ONE PER BRANCH</p>
+      <h2 class="reveal">Each git branch keeps <em>its own Docker.</em></h2>
+      <p class="lede reveal">Run <code class="inline">crateyardd branch on</code> in a repository. Each checkout saves Docker for the branch you leave and restores the one you enter. A switch takes about 5 seconds.</p>
+      <p class="lede reveal"><a class="more" href={url('/docs/branches/')}>How branch snapshots work</a></p>
+    </div>
+    <pre class="cmdblock reveal"><span class="c"># once, inside a repository</span>
+crateyardd branch on
+
+<span class="c"># saves Docker for main, restores feature's</span>
+git checkout feature</pre>
+  </section>
+
+  <section>
+    <p class="kicker reveal">ALSO</p>
+    <h2 class="reveal">The rest of <em>the list.</em></h2>
+    <ul class="limits reveal">
+      <li>Runs Intel images with <code class="inline">--platform linux/amd64</code>, through Rosetta when it works and QEMU otherwise.</li>
+      <li>A menu bar app shows memory, containers, ports, images, volumes and snapshots.</li>
+      <li>Switches the docker CLI to a <code class="inline">crateyard</code> context while it runs, and back to yours when you quit.</li>
+      <li>Releases are checked against a published SHA-256 and, with the GitHub CLI, a build attestation.</li>
+    </ul>
+    <p class="lede reveal">What it does not do yet is on the <a class="more" href={url('/limits/')}>limits page</a>.</p>
+  </section>
+</Site>

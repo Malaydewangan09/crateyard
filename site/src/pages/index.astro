@@ -1,0 +1,61 @@
+---
+import Site from '../layouts/Site.astro';
+import Harbour from '../components/Harbour.astro';
+import Shell from '../components/Shell.astro';
+import { url } from '../lib/url';
+---
+<Site title="Crateyard" path="/" description="Crateyard runs Docker on your Mac in a small Linux VM that gives memory back when your containers go quiet, and saves and restores all of it in about 2 seconds. Open source.">
+  <div class="hero">
+    <div>
+      <h1>Your Mac was never meant to be a <em>cargo ship.</em></h1>
+      <p>Crateyard runs Docker in a small Linux VM that gives memory back to macOS when your containers go quiet. Same docker commands. Open source.</p>
+      <div class="cta">
+        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn ghost" href={url('/docs/')}>Read the docs</a>
+      </div>
+    </div>
+    <Harbour />
+  </div>
+
+  <section>
+    <p class="kicker reveal">WHAT IT DOES</p>
+    <h2 class="reveal">Docker, minus the <em>weight.</em></h2>
+    <div class="teasers reveal">
+      <div class="teaser">
+        <b>About <em>0.6 GB</em> idle, 0 GB asleep</b>
+        <p>Memory follows what Linux uses. After 5 quiet minutes the VM stops and macOS gets all of it back. The next docker command wakes it in about 3 seconds.</p>
+        <a class="more" href={url('/features/#memory')}>How memory works</a>
+      </div>
+      <div class="teaser">
+        <b>Snapshots in about <em>2 s</em></b>
+        <p>Save all of Docker, VM memory included, and restore it with containers still running. Or keep one snapshot per git branch.</p>
+        <a class="more" href={url('/features/#snapshots')}>See snapshots</a>
+      </div>
+      <div class="teaser">
+        <b>The real <em>dockerd</em></b>
+        <p>Stock Docker in an Alpine VM. Your compose files, bind mounts and published ports work as they are.</p>
+        <a class="more" href={url('/features/')}>All features</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="same">
+    <div>
+      <p class="kicker reveal">SAME DOCKER</p>
+      <h2 class="reveal">Nothing to <em>relearn.</em></h2>
+      <p class="lede reveal">Crateyard points your docker CLI at its own engine while it runs, and switches it back when you quit.</p>
+    </div>
+    <Shell label="docker compose up -d, then curl localhost:8080 returns ok" lines={[['docker compose up -d', ''], ['curl localhost:8080', 'ok']]} />
+  </section>
+
+  <section class="start" id="start">
+    <p class="kicker reveal">GET STARTED</p>
+    <h2 class="reveal">One line, <em>then press Start.</em></h2>
+    <ol class="reveal">
+      <li><code>curl -fsSL https://raw.githubusercontent.com/Malaydewangan09/crateyard/main/install.sh | sh</code><small>installs Crateyard.app</small></li>
+      <li><code>open -a Crateyard</code><small>builds the VM once, a few minutes, then press Start</small></li>
+      <li><code>docker run hello-world</code><small>Crateyard has already switched your docker context</small></li>
+    </ol>
+    <p class="lede reveal">The script checks the download against its published SHA-256 before installing. Apple silicon and macOS 14 or later. More in the <a class="more" href={url('/docs/')}>install guide</a>.</p>
+  </section>
+</Site>

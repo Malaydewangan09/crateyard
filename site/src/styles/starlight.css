@@ -1,0 +1,15 @@
+:root, ::backdrop {
+  --sl-font: 'Geist Sans', -apple-system, system-ui, sans-serif;
+  --sl-font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+:root[data-theme='dark'], [data-theme='dark'] ::backdrop {
+  --sl-color-accent-low: #3a1a10;
+  --sl-color-accent: #ff6a3d;
+  --sl-color-accent-high: #ffd2c2;
+  --sl-color-black: #07090c;
+  --sl-color-gray-6: #0e1217;
+  --sl-color-gray-5: #1f262e;
+  --sl-color-gray-4: #5b636c;
+  --sl-color-gray-3: #9aa3ad;
+}
+.site-title img { height: 1.6rem; }

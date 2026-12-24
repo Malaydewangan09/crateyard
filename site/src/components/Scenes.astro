@@ -1,0 +1,151 @@
+      <div class="scenes">
+        <figure class="scene reveal">
+          <svg viewBox="0 0 320 200" aria-hidden="true">
+            <path class="water" d="M0 176 Q40 170 80 176 T160 176 T240 176 T320 176 V200 H0Z"/>
+            <rect x="56" y="46" width="208" height="128" rx="14" class="hullbox"/>
+            <g id="memCrates"></g>
+            <g id="memLine" class="memline">
+              <line x1="62" x2="258" y1="0" y2="0"/>
+              <text x="252" y="-6" text-anchor="end">VM</text>
+            </g>
+          </svg>
+          <figcaption><b>Memory sized to what you use</b><span>A balloon tracks what Linux uses and keeps the VM near it, about 0.6 GB when idle. After 5 quiet minutes the VM sleeps and macOS gets all of it back.</span></figcaption>
+        </figure>
+
+        <figure class="scene reveal">
+          <svg viewBox="0 0 320 200" aria-hidden="true">
+            <path id="beam" class="beam" d="M86 60 L320 20 L320 110 Z"/>
+            <path d="M70 160 L76 66 H96 L102 160 Z" class="tower"/>
+            <rect x="72" y="52" width="28" height="16" rx="3" class="lamphouse"/>
+            <circle id="bulb" cx="86" cy="60" r="5" class="bulb"/>
+            <path class="water" d="M0 160 Q40 154 80 160 T160 160 T240 160 T320 160 V200 H0Z"/>
+            <text id="bootClock" x="214" y="146" class="clock" text-anchor="middle">0.0 s</text>
+            <text id="bootNote" x="214" y="180" class="note" text-anchor="middle">booting</text>
+          </svg>
+          <figcaption><b>Ready in <span class="num">2.8 s</span></b><span>An Alpine VM with stock dockerd boots straight from Apple's Virtualization framework. The clock runs at real speed to the fastest boot measured on an M4 Air. Most boots take 3 to 4 s.</span></figcaption>
+        </figure>
+
+        <figure class="scene reveal">
+          <svg viewBox="0 0 320 200" aria-hidden="true">
+            <g class="disk">
+              <rect x="40" y="58" width="240" height="100" rx="12" class="diskbox"/>
+              <g class="gone"><rect x="56" y="112" width="40" height="30" rx="2" fill="var(--c4)"/><rect x="100" y="112" width="40" height="30" rx="2" fill="var(--c5)"/><rect x="56" y="78" width="40" height="30" rx="2" fill="var(--c3)"/><rect x="144" y="112" width="40" height="30" rx="2" fill="var(--c2)"/></g>
+            </g>
+            <rect x="188" y="112" width="40" height="30" rx="2" fill="var(--c1)" class="stay"/>
+            <text x="40" y="44" class="label">data.img</text>
+            <text x="280" y="44" class="label trim" text-anchor="end">fstrim</text>
+            <path class="water" d="M0 180 Q40 174 80 180 T160 180 T240 180 T320 180 V200 H0Z"/>
+          </svg>
+          <figcaption><b>The disk shrinks too</b><span>Images and volumes live on their own sparse disk. Crateyard trims it every hour, so space freed inside the VM comes back to your Mac.</span></figcaption>
+        </figure>
+
+        <figure class="scene reveal">
+          <svg viewBox="0 0 320 200" aria-hidden="true">
+            <rect x="0" y="92" width="92" height="108" class="quaybox"/>
+            <text x="14" y="84" class="label">your Mac</text>
+            <path d="M214 92 H310 L298 122 H226 Z" class="hullship"/>
+            <text x="300" y="84" class="label" text-anchor="end">VM</text>
+            <path class="water" d="M92 104 Q120 99 148 104 T204 104 T260 104 T320 104 V200 H92Z"/>
+            <path d="M92 150 C140 196 176 196 230 122" class="cable"/>
+            <path d="M92 150 C140 196 176 196 230 122" class="pulse"/>
+            <g class="gate"><line x1="132" y1="58" x2="132" y2="94"/><line x1="176" y1="58" x2="176" y2="94"/><line x1="128" y1="66" x2="180" y2="66" class="bar"/></g>
+            <text x="154" y="46" class="note" text-anchor="middle">no VM IP</text>
+            <text x="160" y="176" class="label vs" text-anchor="middle">vsock</text>
+          </svg>
+          <figcaption><b>No VM on your network</b><span>The Docker socket and published ports reach the VM over vsock, a private channel between your Mac and the VM. The VM has no IP to reach and dockerd opens no port.</span></figcaption>
+        </figure>
+
+        <figure class="scene reveal">
+          <svg viewBox="0 0 320 200" aria-hidden="true">
+            <g id="folder"><path d="M110 50 h34 l10 10 h56 v52 h-100 Z" class="folder"/><text x="160" y="92" class="ftext" text-anchor="middle">/Users/you/app</text></g>
+            <line x1="0" y1="114" x2="320" y2="114" class="surface"/>
+            <g class="mirror"><use href="#folder" transform="translate(0 228) scale(1 -1)"/></g>
+            <text x="14" y="106" class="label">Mac</text>
+            <text x="14" y="132" class="label">VM</text>
+          </svg>
+          <figcaption><b>Your files, same paths</b><span>/Users is shared into the VM at the same path, so bind mounts in your compose files work as written.</span></figcaption>
+        </figure>
+
+        <figure class="scene reveal">
+          <svg viewBox="0 0 320 200" aria-hidden="true">
+            <rect x="0" y="120" width="104" height="80" class="quaybox"/>
+            <rect x="70" y="104" width="12" height="16" rx="2" class="bollard"/>
+            <path d="M178 136 H312 L300 166 H190 Z" class="hullship"/>
+            <path class="water" d="M104 150 Q130 145 156 150 T208 150 T260 150 T320 150 V200 H104Z"/>
+            <g class="arrive"><rect x="212" y="104" width="62" height="30" rx="2" fill="var(--c1)"/><text x="243" y="123" class="ctext" text-anchor="middle">web :80</text></g>
+            <path d="M212 118 Q150 140 82 110" class="rope"/>
+            <g class="tag"><rect x="14" y="70" width="112" height="24" rx="12" class="tagbox"/><text x="70" y="86" class="tagtext" text-anchor="middle">localhost:8080</text></g>
+          </svg>
+          <figcaption><b>Ports where you expect them</b><span>Publish a port and it answers on your Mac's localhost. Crateyard opens and closes them as containers come and go.</span></figcaption>
+        </figure>
+      </div>
+
+      <div class="facts reveal">
+        <div><b>2.8 s</b><span>fastest boot to dockerd, M4 Air</span></div>
+        <div><b>0</b><span>daemon ports on your network</span></div>
+        <div><b>0 GB</b><span>while asleep, measured on an M4 Air</span></div>
+        <div><b>MIT</b><span>licence, all of it</span></div>
+      </div>
+
+<script>
+  import { byId, isCalm, svg, wait } from '../scripts/motion';
+
+  // Memory scene: crates come and go, and the VM line follows the stack.
+  const crates = Array.from({ length: 8 }, (_, i) => {
+    const row = Math.floor(i / 4);
+    const col = i % 4;
+    const r = svg('rect', { x: 72 + col * 46, y: 140 - row * 34, width: 42, height: 28, rx: 2, fill: `var(--c${(i % 5) + 1})`, class: 'memcrate' });
+    byId('memCrates').append(r);
+    return r;
+  });
+  const memLine = byId<SVGGElement>('memLine');
+  const plan = [1, 2, 4, 6, 8, 8, 5, 3, 1, 1];
+  let step = 0;
+  function showMemory() {
+    const n = isCalm ? 4 : plan[step++ % plan.length];
+    crates.forEach((c, i) => {
+      c.style.opacity = i < n ? '1' : '0';
+      c.style.transform = i < n ? 'none' : 'translateY(-14px)';
+    });
+    const rows = Math.ceil(n / 4);
+    memLine.style.transform = `translateY(${140 - (rows - 1) * 34 - 12}px)`;
+  }
+  showMemory();
+  if (!isCalm) setInterval(showMemory, 1100);
+
+  // Boot scene: the clock counts in real time to the fastest measured boot, then the lamp comes on.
+  const BOOT_SECONDS = 2.8;
+  const clock = byId<SVGTextElement>('bootClock');
+  const note = byId<SVGTextElement>('bootNote');
+  function light(isOn: boolean) {
+    byId<SVGCircleElement>('bulb').classList.toggle('on', isOn);
+    byId<SVGPathElement>('beam').classList.toggle('on', isOn);
+    note.textContent = isOn ? 'dockerd ready' : 'booting';
+  }
+  function countBoot(): Promise<void> {
+    const t0 = performance.now();
+    return new Promise((done) => {
+      const tick = (now: number) => {
+        const s = Math.min(BOOT_SECONDS, (now - t0) / 1000);
+        clock.textContent = `${s.toFixed(1)} s`;
+        if (s < BOOT_SECONDS) requestAnimationFrame(tick);
+        else done();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  async function runBoot() {
+    if (isCalm) {
+      clock.textContent = `${BOOT_SECONDS} s`;
+      light(true);
+      return;
+    }
+    for (;;) {
+      light(false);
+      await countBoot();
+      light(true);
+      await wait(3200);
+    }
+  }
+  runBoot();
+</script>

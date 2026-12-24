@@ -1,0 +1,100 @@
+---
+import '../styles/fonts.css';
+import '../styles/site.css';
+import { REPO, url } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+const { title, description, path } = Astro.props;
+const canonical = new URL(url(path), Astro.site).href;
+const og = new URL(url('/og.jpg?v=1'), Astro.site).href;
+const nav = [
+  { href: '/features/', label: 'Features' },
+  { href: '/docs/', label: 'Docs' },
+  { href: '/limits/', label: 'Limits', hide: true },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{title}</title>
+  <meta name="description" content={description}>
+  <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml">
+  <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')}>
+  <meta name="theme-color" content="#0b1016">
+  <link rel="canonical" href={canonical}>
+  <meta property="og:site_name" content="Crateyard">
+  <meta property="og:title" content={title}>
+  <meta property="og:description" content={description}>
+  <meta property="og:url" content={canonical}>
+  <meta property="og:type" content="website">
+  <meta property="og:image" content={og}>
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1260">
+  <meta property="og:image:alt" content="Crateyard: Docker on your Mac that hands memory back when it goes quiet, with a container ship on the water.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content={og}>
+  <meta name="twitter:creator" content="@Malaydewangan18">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="logo" href={url('/')}><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M17 18h30a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2zM22 22v14h3V22zM30.5 22v14h3V22zM39 22v14h3V22z"/><path d="M6.25 43h51.5a2.25 2.25 0 0 1 0 4.5H6.25a2.25 2.25 0 0 1 0-4.5z"/></svg>Crateyard</a>
+      <nav>
+        {nav.map((n) => <a href={url(n.href)} class={n.hide ? 'hide-sm' : undefined} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
+        <a href={REPO}>GitHub</a>
+      </nav>
+    </header>
+    <slot />
+    <footer>
+      <span>Open source under the MIT licence, built by Malay Dewangan.</span>
+      <nav>
+        <a href={url('/docs/')}>Docs</a>
+        <a href={url('/limits/')}>Limits</a>
+        <a href={url('/privacy/')}>Privacy</a>
+        <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
+        <a href={REPO}>GitHub</a>
+      </nav>
+    </footer>
+  </div>
+  <script>
+    import { isCalm, wait } from '../scripts/motion';
+
+    async function typeShell(shell: HTMLElement) {
+      const lines: [string, string][] = JSON.parse(shell.dataset.lines ?? '[]');
+      for (const [cmd, out] of lines) {
+        const line = document.createElement('div');
+        shell.append(line);
+        for (const ch of cmd) {
+          line.textContent += ch;
+          if (!isCalm) await wait(32);
+        }
+        if (out) {
+          const o = document.createElement('div');
+          o.className = 'out';
+          o.textContent = out;
+          shell.append(o);
+        }
+        if (!isCalm) await wait(380);
+      }
+    }
+
+    // Reveals sections as they scroll in, and types each terminal once.
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const target = e.target as HTMLElement;
+        if (target.classList.contains('shell')) typeShell(target);
+        else target.classList.add('seen');
+        io.unobserve(target);
+      }
+    }, { threshold: 0.3 });
+    document.querySelectorAll('.reveal, .shell').forEach((n) => io.observe(n));
+  </script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+      <div class="harbour" role="img" aria-label="A harbour at night. A crane loads five containers onto a ship, which sits lower in the water, then unloads them and the ship floats back up.">
+        <svg id="scene" viewBox="0 0 600 560" aria-hidden="true">
+          <g id="stars"></g>
+          <!-- Quay and crane -->
+          <rect x="440" y="400" width="160" height="160" fill="var(--quay)"/>
+          <rect x="440" y="398" width="160" height="4" fill="var(--steel)"/>
+          <g fill="var(--steel)">
+            <rect x="540" y="96" width="12" height="304"/>
+            <rect x="508" y="380" width="76" height="20"/>
+            <rect x="120" y="92" width="470" height="10"/>
+            <rect x="552" y="78" width="40" height="14"/>
+            <rect x="530" y="102" width="32" height="26"/>
+            <path d="M546 96 L170 92 L546 60 Z" fill="none" stroke="var(--steel)" stroke-width="2"/>
+          </g>
+          <circle class="lamp" cx="588" cy="72" r="3" fill="var(--buoy)"/>
+          <g id="trolley">
+            <rect x="-14" y="102" width="28" height="9" rx="1" fill="#3a4550"/>
+            <line id="cable" x1="0" y1="111" x2="0" y2="160" stroke="#8b96a1" stroke-width="1.5"/>
+            <rect id="spreader" x="-34" y="160" width="68" height="5" fill="#8b96a1"/>
+          </g>
+
+          <!-- Ship. Everything inside #ship sits lower as containers load. -->
+          <g id="ship">
+            <g class="bob">
+              <g id="cargo"></g>
+              <rect x="70" y="354" width="58" height="56" fill="var(--ship)"/>
+              <rect x="80" y="338" width="38" height="18" fill="var(--ship)"/>
+              <g fill="#7fa7c4"><rect x="80" y="366" width="10" height="7"/><rect x="94" y="366" width="10" height="7"/><rect x="108" y="366" width="10" height="7"/></g>
+              <rect x="96" y="320" width="6" height="18" fill="var(--ship)"/>
+              <path d="M40 410 L420 410 L398 486 L66 486 Z" fill="#1a2028"/>
+              <rect x="40" y="406" width="380" height="5" fill="var(--buoy)"/>
+              <text x="64" y="436" font-family="Geist Mono, monospace" font-size="11" fill="#8b96a1" letter-spacing="2">CRATEYARD</text>
+              <g transform="translate(316 418) scale(0.45)" fill="var(--text)"><path fill-rule="evenodd" d="M17 18h30a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2zM22 22v14h3V22zM30.5 22v14h3V22zM39 22v14h3V22z"/><path d="M6.25 43h51.5a2.25 2.25 0 0 1 0 4.5H6.25a2.25 2.25 0 0 1 0-4.5z"/></g>
+            </g>
+          </g>
+
+          <!-- Sea in front of the hull, so a loaded ship visibly sinks into it. -->
+          <rect x="0" y="448" width="600" height="112" fill="var(--sea)"/>
+          <g class="wave slow"><path d="M0 452 q30 -6 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" stroke="var(--sea-top)" stroke-width="2" fill="none"/></g>
+          <g class="wave"><path d="M0 449 q30 -5 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" stroke="var(--sea-top)" stroke-width="3" fill="none"/></g>
+          <g id="free"></g>
+        </svg>
+        <div class="readout"><span>VM memory</span><b id="readout">idle</b></div>
+        <div class="cmd"><span id="cmd"></span><span class="caret"></span></div>
+      </div>
+
+<script>
+  import { byId, isCalm, svg, tween, wait } from '../scripts/motion';
+
+  // Containers on the ship are running containers: the crane loads them on compose up and back off on compose down.
+  const W = 62;
+  const H = 30;
+
+  interface Box {
+    name: string;
+    color: string;
+    dock: [number, number];
+    slot: [number, number];
+    node: SVGGElement;
+    x: number;
+    y: number;
+  }
+
+  // Dock spots are where boxes wait on the quay, slots their places on deck in ship coordinates. Loading takes the top
+  // of the quay stack onto the bottom deck row first, so every stack is physically possible both ways.
+  const layout: Pick<Box, 'name' | 'color' | 'dock' | 'slot'>[] = [
+    { name: 'worker', color: 'var(--c3)', dock: [489, 308], slot: [150, 376] },
+    { name: 'web', color: 'var(--c1)', dock: [526, 338], slot: [216, 376] },
+    { name: 'api', color: 'var(--c2)', dock: [452, 338], slot: [282, 376] },
+    { name: 'redis', color: 'var(--c5)', dock: [526, 368], slot: [183, 346] },
+    { name: 'postgres', color: 'var(--c4)', dock: [452, 368], slot: [249, 346] },
+  ];
+
+  const shipEl = byId<SVGGElement>('ship');
+  const cargo = byId<SVGGElement>('cargo');
+  const free = byId<SVGGElement>('free');
+  const trolleyEl = byId<SVGGElement>('trolley');
+  const cable = byId<SVGLineElement>('cable');
+  const spreader = byId<SVGRectElement>('spreader');
+  const readout = byId('readout');
+  const cmd = byId('cmd');
+
+  for (let i = 0; i < 38; i++) {
+    const star = svg('circle', { class: 'star', cx: Math.random() * 600, cy: 20 + Math.random() * 230, r: Math.random() < 0.15 ? 1.6 : 0.9 });
+    star.style.animationDelay = `${(Math.random() * 4).toFixed(2)}s`;
+    byId('stars').append(star);
+  }
+
+  function crate(name: string, color: string): SVGGElement {
+    const g = svg('g', {});
+    g.append(svg('rect', { width: W, height: H, rx: 1.5, fill: color }));
+    for (let x = 8; x < W; x += 8) g.append(svg('line', { x1: x, y1: 4, x2: x, y2: H - 4, stroke: 'rgba(0,0,0,.18)', 'stroke-width': 1.5 }));
+    const label = svg('text', { x: W / 2, y: H / 2 + 4, 'text-anchor': 'middle', 'font-family': 'Geist Mono, monospace', 'font-size': 9.5, fill: 'rgba(0,0,0,.72)' });
+    label.textContent = name;
+    g.append(label);
+    return g;
+  }
+
+  const place = (b: Box) => b.node.setAttribute('transform', `translate(${b.x} ${b.y})`);
+  const boxes: Box[] = layout.map((l) => ({ ...l, node: crate(l.name, l.color), x: l.dock[0], y: l.dock[1] }));
+  for (const b of boxes) {
+    place(b);
+    free.append(b.node);
+  }
+
+  const ship = { dy: 0 };
+  const trolley = { x: 489, rope: 160 };
+  const drawShip = () => shipEl.setAttribute('transform', `translate(0 ${ship.dy})`);
+  function drawTrolley() {
+    trolleyEl.setAttribute('transform', `translate(${trolley.x} 0)`);
+    cable.setAttribute('y2', String(trolley.rope));
+    spreader.setAttribute('y', String(trolley.rope));
+  }
+  drawTrolley();
+
+  async function typeCmd(text: string) {
+    cmd.textContent = '';
+    for (const ch of text) {
+      cmd.textContent += ch;
+      await wait(38);
+    }
+  }
+
+  // The crane carries one container: hook it, lift, swing, lower, let go.
+  async function carry(b: Box, toX: number, toY: number, ontoShip: boolean) {
+    await tween(trolley, { x: b.x + W / 2 }, 700, drawTrolley);
+    await tween(trolley, { rope: b.y - 5 }, 450, drawTrolley);
+    const follow = () => {
+      drawTrolley();
+      b.x = trolley.x - W / 2;
+      b.y = trolley.rope + 5;
+      place(b);
+    };
+    await tween(trolley, { rope: 190 }, 450, follow);
+    await tween(trolley, { x: toX + W / 2 }, 900, follow);
+    await tween(trolley, { rope: toY - 5 }, 500, follow);
+    await tween(trolley, { rope: 190 }, 380, drawTrolley);
+    if (ontoShip) {
+      cargo.append(b.node);
+      b.y -= ship.dy;
+      place(b);
+    }
+  }
+
+  async function load() {
+    await typeCmd('docker compose up -d');
+    for (const [i, b] of boxes.entries()) {
+      await carry(b, b.slot[0], b.slot[1] + ship.dy, true);
+      [b.x, b.y] = b.slot;
+      place(b);
+      await tween(ship, { dy: (i + 1) * 3 }, 600, drawShip);
+      readout.textContent = `${i + 1} running · grows to fit`;
+    }
+  }
+
+  async function unload() {
+    await wait(1600);
+    await typeCmd('docker compose down');
+    for (let i = boxes.length - 1; i >= 0; i--) {
+      const b = boxes[i];
+      free.append(b.node);
+      b.y = b.slot[1] + ship.dy;
+      place(b);
+      await carry(b, b.dock[0], b.dock[1], false);
+      [b.x, b.y] = b.dock;
+      place(b);
+      await tween(ship, { dy: i * 3 }, 600, drawShip);
+      readout.textContent = i ? `${i} running · shrinking` : 'idle';
+    }
+    await wait(1800);
+  }
+
+  async function run() {
+    if (isCalm) {
+      cmd.textContent = 'docker compose up -d';
+      return;
+    }
+    for (;;) {
+      await load();
+      await unload();
+    }
+  }
+  run();
+</script>

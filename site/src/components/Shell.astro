@@ -1,0 +1,8 @@
+---
+interface Props {
+  lines: [string, string][];
+  label: string;
+}
+const { lines, label } = Astro.props;
+---
+<div class="shell" data-lines={JSON.stringify(lines)} aria-label={label}></div>

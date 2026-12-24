@@ -1,0 +1,40 @@
+---
+import Site from '../layouts/Site.astro';
+---
+<Site title="Limits · Crateyard" path="/limits/" description="What Crateyard does not do yet, and how its memory compares with Docker Desktop and OrbStack in a measured benchmark.">
+  <div class="page-head">
+    <p class="kicker">LIMITS</p>
+    <h1>What it does <em>not do yet.</em></h1>
+    <p>Crateyard is a work in progress by one person. This page is the list to read before you switch.</p>
+  </div>
+
+  <section>
+    <p class="kicker reveal">MEMORY, MEASURED</p>
+    <h2 class="reveal">How it <em>compares.</em></h2>
+    <p class="lede reveal">postgres:16, redis:7 and nginx:alpine running, measured after 60 seconds on an M4 Air with 24 GB, November 2026. Memory is what macOS charges the engine.</p>
+    <table class="table reveal">
+      <thead><tr><th>ENGINE</th><th>MEMORY</th><th>NOTE</th></tr></thead>
+      <tbody>
+        <tr class="us"><td><b>Crateyard</b></td><td>1.1 GB first run, 1.8 to 2.1 GB on a rerun</td><td>Memory Linux has used stays with the VM until it sleeps</td></tr>
+        <tr><td><b>OrbStack</b></td><td>1.2 GB</td><td>Lower than Crateyard once memory has been used</td></tr>
+        <tr><td><b>Docker Desktop</b></td><td>1.9 GB fresh, 8.4 GB after a day</td><td>Same machine, same three containers</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <p class="kicker reveal">KNOWN LIMITS</p>
+    <h2 class="reveal">The <em>list.</em></h2>
+    <ul class="limits reveal">
+      <li>Memory used while containers run comes back only when the VM sleeps. Apple's virtio balloon does not report free pages.</li>
+      <li>Docker Desktop checks the active docker context every few seconds, so Crateyard cannot sleep while it is open.</li>
+      <li>Apple silicon only. TCP ports only, no UDP yet.</li>
+      <li>Intel images run through QEMU on macOS 15, since Apple's Rosetta does not support current Linux kernels there. Slower than native.</li>
+      <li>Crateyard runs the engine, not the <code class="inline">docker</code> command. Without Docker Desktop, get it with <code class="inline">brew install docker docker-compose</code>.</li>
+      <li>Not notarized by Apple. The install script avoids the Gatekeeper prompt, a downloaded DMG needs Open Anyway.</li>
+      <li>Docker is one engine for all your projects, so a branch switch swaps every project's containers, and adds about 5 seconds to each checkout.</li>
+      <li>Snapshots do not include folders mounted from your Mac. Containers that mount one are restarted after a restore.</li>
+      <li>No Kubernetes, and it is not trying to be Docker Desktop.</li>
+    </ul>
+  </section>
+</Site>
