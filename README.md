@@ -1,4 +1,14 @@
+<p align="center"><img src="docs/hero.jpg" alt="Crateyard: Docker on your Mac that can go back in time, with a loaded container ship under a crane"></p>
+
+<p align="center">
+  <a href="#install">Install</a> · <a href="#snapshots">Snapshots</a> · <a href="#build-from-source">Build from source</a> · <a href="https://malaydewangan09.github.io/crateyard/">Website</a>
+</p>
+
 # Crateyard
+
+Every git branch keeps its own Docker. Drop a table on a branch, `git checkout main`, and main's data is still there, containers running from where they were.
+
+<p align="center"><img src="docs/branches.gif" width="820" alt="A terminal: a table is dropped on the feature branch, git checkout main restores main's Docker in 4.7 seconds, and the orders table still has 5000 rows"></p>
 
 Runs Docker on a Mac in a small Linux VM, using Apple's Virtualization framework. The `docker` CLI works unchanged. A menu bar app shows memory, containers, ports, images and volumes. Work in progress.
 
