@@ -36,6 +36,9 @@ final class Engine {
     private(set) var usage: [String: ContainerUsage] = [:]
     /// Containers Docker is working on, shown on their row until the action finishes.
     private(set) var busy: [String: ContainerAction] = [:]
+    private(set) var snapshots: [Snapshot] = []
+    /// What crateyardd is doing with snapshots right now, shown instead of the buttons. Each takes a few seconds.
+    private(set) var snapshotWork: String?
     private var cpuBaseline: [String: (total: UInt64, system: UInt64)] = [:]
     private(set) var setupLog = ""
     /// Memory samples for the dashboard chart, one per poll, the last 10 minutes.
@@ -70,9 +73,9 @@ final class Engine {
 
     var hasDataDisk: Bool { FileManager.default.fileExists(atPath: stateDir.appendingPathComponent("data.img").path) }
 
-    /// root-v2 matches rootMarker in crateyardd. A root disk from an older setup lacks it, so setup runs again and keeps the data disk.
+    /// root-v3 matches rootMarker in crateyardd. A root disk from an older setup lacks it, so setup runs again and keeps the data disk.
     private var isInstalled: Bool {
-        ["Image", "initramfs", "root.img", "data.img", "root-v2"].allSatisfy {
+        ["Image", "initramfs", "root.img", "data.img", "root-v3"].allSatisfy {
             FileManager.default.fileExists(atPath: stateDir.appendingPathComponent($0).path)
         }
     }
@@ -379,6 +382,50 @@ final class Engine {
             lastError = Engine.describe(error)
         }
         await refreshDocker()
+    }
+
+    // MARK: Snapshots
+
+    func refreshSnapshots() async {
+        do {
+            let resp = try await control.get("/snapshots")
+            guard resp.isSuccess else { throw UnixHTTPError.badResponse }
+            setIfChanged(\.snapshots, try EngineStatus.decoder.decode(SnapshotList.self, from: resp.body).snapshots)
+        } catch {
+            lastError = "Crateyard could not list snapshots. \(Engine.describe(error))"
+        }
+    }
+
+    func takeSnapshot(name: String) async {
+        let body = try? JSONEncoder().encode(["name": name])
+        await snapshotCall("Taking snapshot…", "POST", "/snapshots", body: body, failure: "The snapshot was not taken")
+    }
+
+    func restore(_ s: Snapshot) async {
+        await snapshotCall("Going back to \(s.title)…", "POST", "/snapshots/\(s.id)/restore", failure: "The snapshot was not restored")
+        await refreshDocker()
+    }
+
+    func delete(_ s: Snapshot) async {
+        await snapshotCall("Deleting…", "DELETE", "/snapshots/\(s.id)", failure: "The snapshot was not deleted")
+    }
+
+    private struct ControlError: Decodable { let message: String }
+
+    private func snapshotCall(_ work: String, _ method: String, _ path: String, body: Data? = nil, failure: String) async {
+        snapshotWork = work
+        defer { snapshotWork = nil }
+        do {
+            // Saving memory takes a few seconds per GB in use, so this waits much longer than other control calls.
+            let resp = try await control.send(method, path, body: body, timeout: 300)
+            if !resp.isSuccess {
+                let message = (try? JSONDecoder().decode(ControlError.self, from: resp.body))?.message ?? "crateyardd answered with status \(resp.status)"
+                lastError = "\(failure). \(message)."
+            }
+        } catch {
+            lastError = "\(failure). \(Engine.describe(error))"
+        }
+        await refreshSnapshots()
     }
 
     func open(_ url: URL) { NSWorkspace.shared.open(url) }

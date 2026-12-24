@@ -77,7 +77,11 @@ mkdir -p /mnt/usr/local/bin
 printf '#!/bin/sh\nread -r port\ncase "$port" in ""|*[!0-9]*) exit 1;; esac\nexec socat -t 315360000 STDIO TCP:127.0.0.1:"$port"\n' > /mnt/usr/local/bin/crateyard-portfwd
 chmod +x /mnt/usr/local/bin/crateyard-portfwd
 printf '#!/bin/sh\nsocat -t 315360000 VSOCK-LISTEN:2377,reuseaddr,fork,backlog=128 EXEC:/usr/local/bin/crateyard-portfwd > /dev/hvc0 2>&1 &\n' > /mnt/etc/local.d/portfwd-vsock.start
-chmod +x /mnt/etc/local.d/docker-log.start /mnt/etc/local.d/docker-vsock.start /mnt/etc/local.d/meminfo-vsock.start /mnt/etc/local.d/portfwd-vsock.start
+# After a snapshot restore the guest clock resumes at the snapshot's moment, so the Mac sends the time here as Unix seconds.
+printf '#!/bin/sh\nread -r t\ncase "$t" in ""|*[!0-9]*) exit 1;; esac\nexec date -s "@$t"\n' > /mnt/usr/local/bin/crateyard-settime
+chmod +x /mnt/usr/local/bin/crateyard-settime
+printf '#!/bin/sh\nsocat VSOCK-LISTEN:2378,reuseaddr,fork EXEC:/usr/local/bin/crateyard-settime > /dev/hvc0 2>&1 &\n' > /mnt/etc/local.d/clock-vsock.start
+chmod +x /mnt/etc/local.d/docker-log.start /mnt/etc/local.d/docker-vsock.start /mnt/etc/local.d/meminfo-vsock.start /mnt/etc/local.d/portfwd-vsock.start /mnt/etc/local.d/clock-vsock.start
 # Hourly TRIM lets APFS reclaim blocks freed by deleted images, so data.img shrinks.
 printf '#!/bin/sh\nfstrim /var/lib/docker\n' > /mnt/etc/periodic/hourly/fstrim
 chmod +x /mnt/etc/periodic/hourly/fstrim

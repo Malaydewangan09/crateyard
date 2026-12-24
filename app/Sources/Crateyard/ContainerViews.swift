@@ -125,11 +125,10 @@ struct ContainersPage: View {
     private func row(_ c: Container, isNested: Bool) -> some View {
         ContainerRow(container: c, isNested: isNested, isSelected: selection.contains(c.Id), inspecting: $inspecting)
             .onTapGesture { click(c) }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { inspecting = Inspection(container: c, tab: .overview) })
             .contextMenu { menu(for: selection.contains(c.Id) ? containers(selection) : [c]) }
     }
 
-    /// Finder rules: a click selects one, Command adds or removes one, Shift extends from the last plain click.
+    /// A plain click opens the container with its actions. Command adds or removes one from the selection, Shift extends it.
     private func click(_ c: Container) {
         let flags = NSEvent.modifierFlags
         if flags.contains(.command) {
@@ -140,6 +139,7 @@ struct ContainersPage: View {
         } else {
             selection = [c.Id]
             anchor = c.Id
+            inspecting = Inspection(container: c, tab: .overview)
         }
     }
 

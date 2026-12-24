@@ -32,7 +32,7 @@ const (
 	setupTimeout  = 20 * time.Minute
 	// rootMarker is written when setup finishes. Bump it when provision.sh changes something an existing root disk lacks,
 	// and the app builds the root disk again, keeping the data disk. The app checks the same name.
-	rootMarker = "root-v2"
+	rootMarker = "root-v3"
 )
 
 // netbootSHA256 holds the hashes of Alpine's netboot files for alpineRelease, taken over HTTPS from dl-cdn.

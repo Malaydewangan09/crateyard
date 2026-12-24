@@ -25,6 +25,21 @@ struct EngineStatus: Decodable {
     }()
 }
 
+/// All of Docker saved at one moment by crateyardd. With memory, running containers carry on after a restore instead of restarting.
+struct Snapshot: Decodable, Identifiable, Equatable {
+    let id: String
+    let name: String
+    let createdAt: Date
+    let hasMemory: Bool
+    let memoryBytes: Int64
+
+    var title: String { name.isEmpty ? createdAt.formatted(date: .abbreviated, time: .shortened) : name }
+}
+
+struct SnapshotList: Decodable {
+    let snapshots: [Snapshot]
+}
+
 enum ContainerAction {
     case start, stop, restart, remove
 

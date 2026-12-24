@@ -43,8 +43,22 @@ func machineMemory() uint64 {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: crateyardd image | run")
+		fmt.Fprintln(os.Stderr, "usage: crateyardd image | run | snapshot | branch")
 		os.Exit(2)
+	}
+	// snapshot and branch talk to the running crateyardd over its control socket, so they must not take the state lock.
+	if os.Args[1] == "snapshot" || os.Args[1] == "branch" {
+		dir, err := stateDir()
+		if err == nil && os.Args[1] == "snapshot" {
+			err = snapshotCommand(dir, os.Args[2:], os.Stdout)
+		} else if err == nil {
+			err = branchCommand(dir, os.Args[2:], os.Stdout)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "crateyardd:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	// Started by Crateyard.app, crateyardd gets launchd's PATH, which misses where Homebrew and Docker Desktop put the docker CLI.
 	os.Setenv("PATH", os.Getenv("PATH")+":/opt/homebrew/bin:/usr/local/bin")
@@ -61,7 +75,7 @@ func main() {
 		case "run":
 			err = run(dir)
 		default:
-			err = fmt.Errorf("unknown command %q, use image or run", os.Args[1])
+			err = fmt.Errorf("unknown command %q, use image, run, snapshot or branch", os.Args[1])
 		}
 	}
 	if err != nil {
@@ -108,25 +122,31 @@ func run(dir string) error {
 	}
 	defer console.Close()
 
+	machineID, mac, err := machineIdentity(dir)
+	if err != nil {
+		return err
+	}
 	socketPath := filepath.Join(dir, "docker.sock")
 	memory := machineMemory()
 	st := &engineStatus{d: statusData{State: stateStarting, StartedAt: time.Now(), MemoryLimitBytes: memory, DockerSocket: socketPath}}
-	e := newEngine(machineSpec{
+	e := newEngine(dir, machineSpec{
 		kernel: filepath.Join(dir, "Image"),
 		initrd: filepath.Join(dir, "initramfs"),
 		// init_on_alloc=0: Alpine zeroes every allocated page by default, so inflating the balloon would write to,
 		// and make macOS back, all the memory it is meant to give back.
-		cmdline: "console=hvc0 root=/dev/vda rootfstype=ext4 modules=virtio_blk,ext4 init_on_alloc=0",
-		cpus:    4,
-		memory:  memory,
-		disks:   []string{filepath.Join(dir, "root.img"), filepath.Join(dir, "data.img")},
-		console: console,
+		cmdline:   "console=hvc0 root=/dev/vda rootfstype=ext4 modules=virtio_blk,ext4 init_on_alloc=0",
+		cpus:      4,
+		memory:    memory,
+		disks:     []string{filepath.Join(dir, "root.img"), filepath.Join(dir, "data.img")},
+		console:   console,
 		share:     "/Users",
 		isRosetta: rosettaAvailable(),
+		machineID: machineID,
+		mac:       mac,
 	}, st)
 
 	stop := make(chan struct{})
-	closeControl, err := serveControl(dir, st, stop, func() {
+	closeControl, err := serveControl(dir, st, e, stop, func() {
 		if err := e.wake(); err != nil {
 			fmt.Fprintln(os.Stderr, "crateyardd: wake:", err)
 		}
