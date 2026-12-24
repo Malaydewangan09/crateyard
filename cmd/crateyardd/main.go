@@ -43,14 +43,16 @@ func machineMemory() uint64 {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: crateyardd image | run | snapshot")
+		fmt.Fprintln(os.Stderr, "usage: crateyardd image | run | snapshot | branch")
 		os.Exit(2)
 	}
-	// snapshot talks to the running crateyardd over its control socket, so it must not take the state lock.
-	if os.Args[1] == "snapshot" {
+	// snapshot and branch talk to the running crateyardd over its control socket, so they must not take the state lock.
+	if os.Args[1] == "snapshot" || os.Args[1] == "branch" {
 		dir, err := stateDir()
-		if err == nil {
+		if err == nil && os.Args[1] == "snapshot" {
 			err = snapshotCommand(dir, os.Args[2:], os.Stdout)
+		} else if err == nil {
+			err = branchCommand(dir, os.Args[2:], os.Stdout)
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "crateyardd:", err)
@@ -73,7 +75,7 @@ func main() {
 		case "run":
 			err = run(dir)
 		default:
-			err = fmt.Errorf("unknown command %q, use image, run or snapshot", os.Args[1])
+			err = fmt.Errorf("unknown command %q, use image, run, snapshot or branch", os.Args[1])
 		}
 	}
 	if err != nil {

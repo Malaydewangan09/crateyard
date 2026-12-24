@@ -68,6 +68,17 @@ A snapshot saves all of Docker at one moment: images, containers, volumes and th
 ./bin/crateyardd snapshot rm latest
 ```
 
+### One snapshot per git branch
+
+```sh
+cd ~/code/shop
+crateyardd branch on    # adds a post-checkout hook to this repository
+git checkout feature    # saves Docker for main, brings back feature's snapshot if it has one
+crateyardd branch off
+```
+
+Each checkout takes about 5 seconds longer: a save, then a restore. A branch with no snapshot yet starts from the state you left. Only the newest snapshot of each branch is kept. Docker is one engine for all your projects, so switching branches in one repository switches every container, including other projects'. The hook never replaces a post-checkout hook Crateyard did not write.
+
 Disks are APFS clones, so a snapshot costs only what changed since, plus the memory file (about 200 MB for a small setup). Containers that mount a folder from your Mac are restarted after a restore so they see the files as they are now. Mac folders are not part of a snapshot.
 
 ## Limits

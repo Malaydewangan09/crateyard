@@ -40,14 +40,17 @@ type engine struct {
 
 	// lifecycle serialises wake and sleep, so a client arriving mid-sleep waits and then boots a fresh VM.
 	lifecycle sync.Mutex
-	mu        sync.Mutex
-	vm        *vz.VirtualMachine
-	stopped   chan error
-	cancel    context.CancelFunc
-	ping      http.Header
-	isClosed  bool
-	wakeErr   error
-	wakeErrAt time.Time
+	// inSnapshot is held while a snapshot pauses the VM or a restore swaps it, so new clients wait instead of failing.
+	// Take it after lifecycle, never before.
+	inSnapshot sync.RWMutex
+	mu         sync.Mutex
+	vm         *vz.VirtualMachine
+	stopped    chan error
+	cancel     context.CancelFunc
+	ping       http.Header
+	isClosed   bool
+	wakeErr    error
+	wakeErrAt  time.Time
 }
 
 func newEngine(dir string, spec machineSpec, status *engineStatus) *engine {
@@ -127,13 +130,28 @@ func dialVsockOnce(vm *vz.VirtualMachine, port uint32) (net.Conn, error) {
 
 // dialDocker connects a client to dockerd, booting the VM first if it is asleep.
 func (e *engine) dialDocker() (net.Conn, error) {
-	if vm := e.current(); vm != nil {
-		return dialVsock(vm, dockerVsockPort)
+	if conn, err, ok := e.dialRunning(); ok {
+		return conn, err
 	}
 	if err := e.wake(); err != nil {
 		return nil, err
 	}
-	return dialVsock(e.current(), dockerVsockPort)
+	if conn, err, ok := e.dialRunning(); ok {
+		return conn, err
+	}
+	return nil, errors.New("the VM stopped while connecting, try again")
+}
+
+// dialRunning dials dockerd if a VM is running, waiting out a snapshot in progress. ok is false when no VM runs.
+func (e *engine) dialRunning() (conn net.Conn, err error, ok bool) {
+	e.inSnapshot.RLock()
+	defer e.inSnapshot.RUnlock()
+	vm := e.current()
+	if vm == nil {
+		return nil, nil, false
+	}
+	conn, err = dialVsock(vm, dockerVsockPort)
+	return conn, err, true
 }
 
 // wake boots a new VM and starts the per-boot work: memory balancing and port forwarding. It is a no-op when the VM runs.

@@ -136,6 +136,23 @@ func serveControl(dir string, st *engineStatus, e *engine, stop chan<- struct{},
 	mux.HandleFunc("POST /snapshots/{id}/restore", func(w http.ResponseWriter, r *http.Request) {
 		snapshotResult(w, e.restore(r.PathValue("id")))
 	})
+	mux.HandleFunc("POST /branches/switch", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Repo string `json:"repo"`
+			From string `json:"from"`
+			To   string `json:"to"`
+		}
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req); err != nil {
+			writeError(w, http.StatusBadRequest, fmt.Errorf("the request is not valid JSON: %w", err))
+			return
+		}
+		res, err := e.switchBranch(req.Repo, req.From, req.To)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
 	mux.HandleFunc("DELETE /snapshots/{id}", func(w http.ResponseWriter, r *http.Request) {
 		snapshotResult(w, e.deleteSnapshot(r.PathValue("id")))
 	})

@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -48,5 +50,41 @@ func TestPickSnapshot(t *testing.T) {
 	}
 	if _, err := pickSnapshot(nil, "latest"); err == nil {
 		t.Error("pickSnapshot on no snapshots picked one, want an error")
+	}
+}
+
+func TestBranchSnapshotsMatchRepoAndBranch(t *testing.T) {
+	list := []snapshotInfo{
+		{ID: "a", Branch: &branchKey{"/r/app", "main"}},
+		{ID: "b", Branch: &branchKey{"/r/other", "main"}},
+		{ID: "c", Branch: &branchKey{"/r/app", "main-2"}},
+		{ID: "d", Name: "main"},
+		{ID: "e", Branch: &branchKey{"/r/app", "main"}},
+	}
+	got := branchSnapshots(list, branchKey{"/r/app", "main"})
+	if len(got) != 2 || got[0].ID != "a" || got[1].ID != "e" {
+		t.Fatalf("picked %v, want a then e", got)
+	}
+}
+
+func TestInstallHookLeavesSomeoneElsesHookAlone(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hooks", "post-checkout")
+	if err := installHook(path, "/Apps/it's here/crateyardd"); err != nil {
+		t.Fatal(err)
+	}
+	if err := installHook(path, "/new/crateyardd"); err != nil {
+		t.Fatalf("reinstalling over our own hook: %v", err)
+	}
+	if err := removeHook(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("#!/bin/sh\nnpm run lint\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if installHook(path, "/x") == nil || removeHook(path) == nil {
+		t.Fatal("replaced or removed a hook Crateyard did not write")
+	}
+	if b, _ := os.ReadFile(path); string(b) != "#!/bin/sh\nnpm run lint\n" {
+		t.Fatalf("the other hook changed: %q", b)
 	}
 }

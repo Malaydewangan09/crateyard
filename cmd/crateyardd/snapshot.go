@@ -42,6 +42,8 @@ type snapshotInfo struct {
 	MemoryBytes int64     `json:"memoryBytes"`
 	// Root is the rootMarker of the system disk inside. Restoring an older one would undo a VM update.
 	Root string `json:"root"`
+	// Branch is set on the snapshots taken when leaving a git branch: the repository's path and the branch name.
+	Branch *branchKey `json:"branch,omitempty"`
 }
 
 func (e *engine) snapshotsDir() string { return filepath.Join(e.dir, "snapshots") }
@@ -94,19 +96,31 @@ func (e *engine) snapshot(name string) (snapshotInfo, error) {
 	}
 	e.lifecycle.Lock()
 	defer e.lifecycle.Unlock()
-	now := time.Now()
-	s := snapshotInfo{ID: now.Format("20060102-150405"), Name: name, CreatedAt: now.Truncate(time.Second), Root: rootMarker}
+	return e.snapshotLocked(name, nil)
+}
+
+// snapshotLocked is snapshot for a caller that holds e.lifecycle.
+func (e *engine) snapshotLocked(name string, branch *branchKey) (snapshotInfo, error) {
 	if err := os.MkdirAll(e.snapshotsDir(), 0o700); err != nil {
-		return s, err
+		return snapshotInfo{}, err
 	}
-	dir := filepath.Join(e.snapshotsDir(), s.ID)
-	if err := os.Mkdir(dir, 0o700); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			return s, errors.New("a snapshot was taken this same second, wait a moment and try again")
+	var s snapshotInfo
+	var dir string
+	// IDs have one-second resolution, so a second snapshot within the same second waits for the next one.
+	for attempt := 0; ; attempt++ {
+		now := time.Now()
+		s = snapshotInfo{ID: now.Format("20060102-150405"), Name: name, CreatedAt: now.Truncate(time.Second), Root: rootMarker, Branch: branch}
+		dir = filepath.Join(e.snapshotsDir(), s.ID)
+		err := os.Mkdir(dir, 0o700)
+		if err == nil {
+			break
 		}
-		return s, err
+		if !errors.Is(err, os.ErrExist) || attempt == 1 {
+			return s, err
+		}
+		time.Sleep(time.Until(now.Truncate(time.Second).Add(time.Second)))
 	}
-	err = e.saveInto(dir, &s)
+	err := e.saveInto(dir, &s)
 	if err == nil {
 		var b []byte
 		if b, err = json.Marshal(s); err == nil {
@@ -127,6 +141,8 @@ func (e *engine) saveInto(dir string, s *snapshotInfo) (err error) {
 		// A sleeping VM shut down cleanly, so the disks hold everything.
 		return cloneDisks(e.dir, dir, "")
 	}
+	e.inSnapshot.Lock()
+	defer e.inSnapshot.Unlock()
 	if err := vm.Pause(); err != nil {
 		return fmt.Errorf("pause the VM: %w", err)
 	}
@@ -152,6 +168,13 @@ func (e *engine) saveInto(dir string, s *snapshotInfo) (err error) {
 
 // restore puts Docker back as it was in the snapshot. Images, containers and volumes changed since are lost.
 func (e *engine) restore(id string) error {
+	e.lifecycle.Lock()
+	defer e.lifecycle.Unlock()
+	return e.restoreLocked(id)
+}
+
+// restoreLocked is restore for a caller that holds e.lifecycle.
+func (e *engine) restoreLocked(id string) error {
 	if !snapshotIDPattern.MatchString(id) {
 		return errSnapshotNotFound
 	}
@@ -166,12 +189,12 @@ func (e *engine) restore(id string) error {
 	if s.Root != rootMarker {
 		return errors.New("this snapshot was taken before Crateyard updated its VM, and restoring it would undo the update. Delete it and take a new one")
 	}
-	e.lifecycle.Lock()
-	defer e.lifecycle.Unlock()
 	if e.isClosed {
 		return errors.New("crateyard is shutting down")
 	}
 	started := time.Now()
+	e.inSnapshot.Lock()
+	defer e.inSnapshot.Unlock()
 	e.status.update(func(st *statusData) { st.State = stateStarting })
 	if vm, stopped, cancel := e.detach(); vm != nil {
 		cancel()
@@ -253,6 +276,12 @@ func setGuestClock(vm *vz.VirtualMachine) error {
 }
 
 func (e *engine) deleteSnapshot(id string) error {
+	e.lifecycle.Lock()
+	defer e.lifecycle.Unlock()
+	return e.deleteLocked(id)
+}
+
+func (e *engine) deleteLocked(id string) error {
 	if !snapshotIDPattern.MatchString(id) {
 		return errSnapshotNotFound
 	}
@@ -260,8 +289,6 @@ func (e *engine) deleteSnapshot(id string) error {
 	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
 		return errSnapshotNotFound
 	}
-	e.lifecycle.Lock()
-	defer e.lifecycle.Unlock()
 	return os.RemoveAll(dir)
 }
 
