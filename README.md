@@ -1,14 +1,10 @@
-<p align="center"><img src="docs/hero.jpg" alt="Crateyard: Docker on your Mac that can go back in time, with a loaded container ship under a crane"></p>
+<p align="center"><img src="docs/hero.jpg" alt="Crateyard: Docker on your Mac that hands memory back when it goes quiet, with a loaded container ship under a crane"></p>
 
 <p align="center">
   <a href="#install">Install</a> · <a href="#snapshots">Snapshots</a> · <a href="#build-from-source">Build from source</a> · <a href="https://malaydewangan09.github.io/crateyard/">Website</a>
 </p>
 
 # Crateyard
-
-Every git branch keeps its own Docker. Drop a table on a branch, `git checkout main`, and main's data is still there, containers running from where they were.
-
-<p align="center"><img src="docs/branches.gif" width="820" alt="A terminal: a table is dropped on the feature branch, git checkout main restores main's Docker in 4.7 seconds, and the orders table still has 5000 rows"></p>
 
 Runs Docker on a Mac in a small Linux VM, using Apple's Virtualization framework. The `docker` CLI works unchanged. A menu bar app shows memory, containers, ports, images and volumes. Work in progress.
 
@@ -22,6 +18,8 @@ What it does today:
 - Mounts `/Users` into the VM at the same path, so bind mounts work.
 - Runs Intel (amd64) images with `--platform linux/amd64`, through Rosetta when it works and QEMU otherwise. `mysql:5.7` starts in about 20 s under QEMU on an M4 Air.
 - Runs `fstrim` hourly so the data disk shrinks after images are deleted.
+- Saves all of Docker as a snapshot, VM memory included, and restores it in about 2 s with containers still running. See [Snapshots](#snapshots).
+- Optionally keeps one snapshot per git branch and swaps it on `git checkout`.
 
 ## Install
 
@@ -68,6 +66,8 @@ CRATEYARD_ALPINE_MIRROR=https://mirror.leaseweb.com/alpine ./bin/crateyardd imag
 ```
 
 ## Snapshots
+
+<p align="center"><img src="docs/branches.gif" width="820" alt="A terminal: a table is dropped on the feature branch, git checkout main restores main's Docker in 4.7 seconds, and the orders table still has 5000 rows"></p>
 
 A snapshot saves all of Docker at one moment: images, containers, volumes and the VM's memory. Restoring one takes about 2 seconds and running containers carry on from where they were, so a dropped table or a bad migration is one command away from undone.
 

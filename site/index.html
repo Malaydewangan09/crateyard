@@ -218,7 +218,7 @@
   <div class="wrap">
     <header>
       <a class="logo" href="#"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M17 18h30a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2V20a2 2 0 0 1 2-2zM22 22v14h3V22zM30.5 22v14h3V22zM39 22v14h3V22z"/><path d="M6.25 43h51.5a2.25 2.25 0 0 1 0 4.5H6.25a2.25 2.25 0 0 1 0-4.5z"/></svg>Crateyard</a>
-      <nav><a href="#how">How it works</a><a href="#start">Get started</a><a href="https://github.com/Malaydewangan09/crateyard">GitHub</a></nav>
+      <nav><a href="#how">How it works</a><a href="#snapshots">Snapshots</a><a href="#start">Get started</a><a href="https://github.com/Malaydewangan09/crateyard">GitHub</a></nav>
     </header>
 
     <div class="hero">
@@ -381,6 +381,15 @@
       <div class="shell" id="shell" aria-label="docker context use crateyard, docker compose up -d, curl localhost:8080 returns ok"></div>
     </section>
 
+    <section class="same" id="snapshots">
+      <div>
+        <p class="kicker reveal">SNAPSHOTS</p>
+        <h2 class="reveal">Save Docker, <em>restore it in about 2 seconds.</em></h2>
+        <p class="lede reveal">A snapshot keeps images, volumes and the VM's memory, so containers carry on from where they were. Turn on <code class="inline">crateyardd branch on</code> in a repository and each git branch keeps its own.</p>
+      </div>
+      <div class="shell" id="rewind" aria-label="On the feature branch a table is dropped, git checkout main restores main's Docker in 4.7 seconds, and the orders table still has 5000 rows"></div>
+    </section>
+
     <section class="start" id="start">
       <p class="kicker reveal">GET STARTED</p>
       <h2 class="reveal">One line, <em>then press Start.</em></h2>
@@ -401,6 +410,7 @@
         <li>Intel images run with <code class="inline">--platform linux/amd64</code>, through QEMU on macOS 15, since Apple's Rosetta does not support current Linux kernels there. Slower than native.</li>
         <li>Crateyard runs the engine, not the <code class="inline">docker</code> command. Without Docker Desktop, get it with <code class="inline">brew install docker docker-compose</code>.</li>
         <li>Not notarized by Apple. The install script avoids the Gatekeeper prompt, a downloaded DMG needs Open Anyway.</li>
+        <li>Docker is one engine for all your projects, so a branch switch swaps every project's containers, and adds about 5 seconds to each checkout.</li>
         <li>No Kubernetes, and it is not trying to be Docker Desktop.</li>
       </ul>
     </section>
@@ -571,10 +581,12 @@
       }
     })();
 
-    const shellLines = [['docker compose up -d', ''], ['curl localhost:8080', 'ok']];
-    async function typeShell() {
-      const shell = $('shell');
-      for (const [cmd, out] of shellLines) {
+    const shellLines = {
+      shell: [['docker compose up -d', ''], ['curl localhost:8080', 'ok']],
+      rewind: [['psql -c "drop table orders"', 'DROP TABLE'], ['git checkout main', 'crateyard: saved Docker for feature, back to main (4.7s)'], ['psql -tAc "select count(*) from orders"', '5000']],
+    };
+    async function typeShell(shell) {
+      for (const [cmd, out] of shellLines[shell.id]) {
         const line = document.createElement('div');
         shell.append(line);
         for (const ch of cmd) { line.textContent += ch; if (!calm) await wait(32); }
@@ -586,11 +598,11 @@
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (!e.isIntersecting) continue;
-        if (e.target.id === 'shell') typeShell(); else e.target.classList.add('seen');
+        if (e.target.classList.contains('shell')) typeShell(e.target); else e.target.classList.add('seen');
         io.unobserve(e.target);
       }
     }, { threshold: 0.3 });
-    document.querySelectorAll('.reveal, #shell').forEach((n) => io.observe(n));
+    document.querySelectorAll('.reveal, .shell').forEach((n) => io.observe(n));
   </script>
 </body>
 </html>
